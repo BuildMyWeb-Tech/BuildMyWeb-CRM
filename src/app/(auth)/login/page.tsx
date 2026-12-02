@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, UsersRound } from "lucide-react";
+import { MessageSquare, UsersRound, WifiOff } from "lucide-react";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless it sits under a Suspense boundary. We split the form into
@@ -42,11 +42,36 @@ function LoginPageInner() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [networkDown, setNetworkDown] = useState(false);
   const supabase = createClient();
+
+  // Clear any stale session that could trigger an auto-refresh error on mount.
+  // If Supabase is unreachable (CORS/network), signOut clears local tokens
+  // so the user isn't stuck seeing a network error without having done anything.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!session && !error) return; // already clean
+      if (error?.message?.includes("fetch") || error?.message?.includes("network")) {
+        setNetworkDown(true);
+        supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      }
+    });
+  }, [supabase]);
+
+  function friendlyError(msg: string): string {
+    if (msg.toLowerCase().includes("failed to fetch") || msg.toLowerCase().includes("network") || msg.toLowerCase().includes("fetch")) {
+      return "Cannot reach the server. Please check your internet connection and try again.";
+    }
+    if (msg.toLowerCase().includes("invalid login credentials") || msg.toLowerCase().includes("invalid credentials")) {
+      return "Incorrect email or password.";
+    }
+    return msg;
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNetworkDown(false);
     setLoading(true);
 
     // Local username accounts (Office → User Management) have no
@@ -62,7 +87,9 @@ function LoginPageInner() {
     });
 
     if (error) {
-      setError(error.message);
+      const isNetwork = error.message.toLowerCase().includes("fetch") || error.message.toLowerCase().includes("network");
+      if (isNetwork) setNetworkDown(true);
+      setError(friendlyError(error.message));
       setLoading(false);
       return;
     }
@@ -104,8 +131,9 @@ function LoginPageInner() {
         <CardContent>
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
             {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
+              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 flex items-start gap-2">
+                {networkDown && <WifiOff className="h-4 w-4 mt-0.5 shrink-0" />}
+                <span>{error}</span>
               </div>
             )}
 
