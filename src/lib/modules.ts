@@ -82,6 +82,7 @@ export const GLOBAL_NAV_ITEMS: ModuleNavItem[] = [
   { href: "/my-work", labelKey: "myWork", icon: Rows3, minRole: "viewer" },
   { href: "/business-dashboard", labelKey: "businessDashboard", icon: LayoutDashboard, minRole: "viewer" },
   { href: "/my-pages", labelKey: "myPages", icon: LayoutGrid, minRole: "viewer" },
+  { href: "/personal-tasks", labelKey: "personalTasks", icon: ListTodo, minRole: "viewer" },
 ];
 
 // Order here is the sidebar's render order — Client, Project,

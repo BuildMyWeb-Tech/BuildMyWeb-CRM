@@ -897,8 +897,8 @@ export default function ProductTasksPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 font-medium max-w-xs">
-                            <span className={`line-clamp-1 ${isOverdue ? "text-red-400" : "text-white"}`}>{task.title}</span>
+                          <td className="px-4 py-3 font-medium min-w-[180px]">
+                            <span className={`line-clamp-2 ${isOverdue ? "text-red-400" : "text-white"}`}>{task.title}</span>
                           </td>
                           <td className="px-4 py-3">
                             {stageName ? (

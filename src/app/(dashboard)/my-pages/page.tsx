@@ -51,6 +51,7 @@ const PAGE_REGISTRY: Record<string, React.ComponentType> = {
   "/lead-finder": dynamic(() => import("@/app/(dashboard)/lead-finder/page")),
   "/kanban": dynamic(() => import("@/app/(dashboard)/kanban/page")),
   "/leads/generate": dynamic(() => import("@/app/(dashboard)/leads/generate/page")),
+  "/personal-tasks": dynamic(() => import("@/app/(dashboard)/personal-tasks/page")),
 };
 
 // ---------------------------------------------------------------------------
@@ -63,6 +64,7 @@ const ALL_PAGES = [
   ),
   { href: "/my-work", label: "myWork", group: "Personal" },
   { href: "/routine", label: "routine", group: "Personal" },
+  { href: "/personal-tasks", label: "personalTasks", group: "Personal" },
   { href: "/notifications", label: "notifications", group: "Personal" },
   { href: "/daily-tasks", label: "dailyTasksTodo", group: "Personal" },
   { href: "/inbox", label: "messages", group: "Personal" },
@@ -116,6 +118,7 @@ const LABEL_MAP: Record<string, string> = {
   leadFinder: "Lead Finder",
   kanban: "Kanban",
   office: "Office",
+  personalTasks: "Personal Tasks",
 };
 
 function label(key: string) {

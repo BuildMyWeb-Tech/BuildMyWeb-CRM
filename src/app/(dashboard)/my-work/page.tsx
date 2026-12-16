@@ -125,6 +125,7 @@ export default function MyWorkPage() {
   const [projectTasks, setProjectTasks] = useState<ProjectTask[] | null>(null);
   const [productTasks, setProductTasks] = useState<ProductTask[] | null>(null);
   const [leads, setLeads] = useState<ClientLead[] | null>(null);
+  const [personalTasks, setPersonalTasks] = useState<{ id: string; title: string; priority: string; due_date: string | null; done: boolean }[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Scheduled client enquiries (localStorage, since client_leads has no show_date)
@@ -215,6 +216,12 @@ export default function MyWorkPage() {
       setProjectTasks(normPt);
       setProductTasks(normPd);
       setLeads(clRes.data ?? []);
+
+      // Load personal tasks from user_preferences
+      const { data: prefData } = await supabase.from("user_preferences")
+        .select("value").eq("user_id", uid).eq("key", "personal-tasks").maybeSingle();
+      const ptList = (prefData?.value as { tasks?: { id: string; title: string; priority: string; due_date: string | null; done: boolean }[] } | null)?.tasks ?? [];
+      setPersonalTasks(ptList);
     } finally {
       setLoading(false);
     }
@@ -490,7 +497,7 @@ export default function MyWorkPage() {
         <div className="flex flex-1 flex-col overflow-hidden lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-[#2a3045]">
 
           {/* ── Column 1: Project Tasks ── */}
-          <div className="flex min-h-[200px] w-full lg:w-1/3 flex-col overflow-hidden">
+          <div className="flex min-h-[200px] w-full lg:w-1/4 flex-col overflow-hidden">
             <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-[#1a1f2e] border-b border-[#2a3045]">
               <div className="flex items-center gap-2">
                 <div className="rounded-md bg-teal-500/10 p-1.5">
@@ -580,7 +587,7 @@ export default function MyWorkPage() {
           </div>
 
           {/* ── Column 2: Product Tasks ── */}
-          <div className="flex min-h-[200px] w-full lg:w-1/3 flex-col overflow-hidden">
+          <div className="flex min-h-[200px] w-full lg:w-1/4 flex-col overflow-hidden">
             <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-[#1a1f2e] border-b border-[#2a3045]">
               <div className="flex items-center gap-2">
                 <div className="rounded-md bg-purple-500/10 p-1.5">
@@ -670,7 +677,7 @@ export default function MyWorkPage() {
           </div>
 
           {/* ── Column 3: Client Enquiry ── */}
-          <div className="flex min-h-[200px] w-full lg:w-1/3 flex-col overflow-hidden">
+          <div className="flex min-h-[200px] w-full lg:w-1/4 flex-col overflow-hidden">
             <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-[#1a1f2e] border-b border-[#2a3045]">
               <div className="flex items-center gap-2">
                 <div className="rounded-md bg-blue-500/10 p-1.5">
@@ -771,6 +778,48 @@ export default function MyWorkPage() {
                     })}
                   </tbody>
                 </table>
+              )}
+            </div>
+          </div>
+
+          {/* ── Column 4: Personal Tasks ── */}
+          <div className="flex min-h-[200px] w-full lg:w-1/4 flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-[#1a1f2e] border-b border-[#2a3045]">
+              <div className="flex items-center gap-2">
+                <div className="rounded-md bg-purple-500/10 p-1.5">
+                  <ClipboardList className="h-3.5 w-3.5 text-purple-400" />
+                </div>
+                <span className="text-sm font-semibold text-white">Personal Tasks</span>
+                <span className="rounded-full bg-[#2a3045] px-1.5 py-0.5 text-[10px] text-slate-400">
+                  {personalTasks.filter((t) => !t.done).length}
+                </span>
+              </div>
+              <Link href="/personal-tasks" className="text-[10px] text-slate-500 hover:text-purple-400 transition-colors">All →</Link>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {personalTasks.filter((t) => !t.done).length === 0 ? (
+                <div className="flex h-40 items-center justify-center text-xs text-slate-600">
+                  No personal tasks pending
+                </div>
+              ) : (
+                <div className="divide-y divide-[#2a3045]/60">
+                  {personalTasks.filter((t) => !t.done).map((t) => {
+                    const isOverdue = t.due_date && t.due_date < todayStr;
+                    return (
+                      <div key={t.id} className="flex items-start gap-2 px-4 py-2.5 hover:bg-[#1a1f2e] transition-colors group">
+                        <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${t.priority === "urgent" ? "bg-red-400" : t.priority === "high" ? "bg-orange-400" : t.priority === "medium" ? "bg-yellow-400" : "bg-blue-400"}`} />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-white leading-snug line-clamp-2">{t.title}</p>
+                          {t.due_date && (
+                            <p className={`text-[10px] mt-0.5 ${isOverdue ? "text-red-400" : "text-slate-500"}`}>
+                              {new Date(t.due_date + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>

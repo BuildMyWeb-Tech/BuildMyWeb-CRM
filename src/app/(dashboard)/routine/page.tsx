@@ -178,7 +178,7 @@ export default function RoutinePage() {
 
   return (
     <div className="min-h-screen bg-[#0a0d14]">
-      <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+      <div className="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
 
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -272,10 +272,10 @@ export default function RoutinePage() {
           </button>
         </div>
 
-        {/* Routine list */}
-        <div className="space-y-2">
+        {/* Routine list — single col on mobile, 2×2 grid on laptop */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {tabFiltered.length === 0 && (
-            <div className="py-16 text-center">
+            <div className="lg:col-span-2 py-16 text-center">
               <p className="text-slate-500 text-sm">
                 {tab === "completed" ? "Nothing completed yet today." : tab === "pending" ? "All done! Great work." : "No routine items yet — add one above."}
               </p>

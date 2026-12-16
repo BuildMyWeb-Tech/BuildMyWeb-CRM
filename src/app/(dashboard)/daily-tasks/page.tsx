@@ -85,11 +85,16 @@ export default function DailyTasksPage() {
   .order("name");
 
       if (projectsData) {
-        setProjects(projectsData.map((p) => ({
-          ...p,
-          task_count: projectCountMap[p.id] ?? 0,
-          scheduled_task_count: projectScheduledMap[p.id] ?? 0,
-        })));
+        setProjects(
+          projectsData
+            .map((p) => ({
+              ...p,
+              task_count: projectCountMap[p.id] ?? 0,
+              scheduled_task_count: projectScheduledMap[p.id] ?? 0,
+            }))
+            // Only show projects that have at least one task in this view
+            .filter((p) => p.task_count > 0 || p.scheduled_task_count > 0)
+        );
       }
 
     } finally {

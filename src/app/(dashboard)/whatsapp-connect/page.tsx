@@ -63,8 +63,12 @@ function PairDialog({
   const [phoneNum, setPhoneNum] = useState('')
   const [assignTo, setAssignTo] = useState(user?.id ?? '')
   const [activateAfter, setActivateAfter] = useState(true)
+  // Only jump to scanning when there's actually a QR or we're mid-connection.
+  // 'connected' must NOT put us in scanning — if the dialog opens after a
+  // disconnect the pageState is briefly 'connected' before the new QR arrives,
+  // which would show "Connected!" instead of the QR placeholder.
   const [step, setStep] = useState<'details' | 'scanning'>(() =>
-    pageState === 'qr' || pageState === 'connecting' || pageState === 'connected' ? 'scanning' : 'details'
+    pageState === 'qr' || pageState === 'connecting' ? 'scanning' : 'details'
   )
 
   function handleConnect() {
