@@ -25,11 +25,11 @@ export async function POST() {
       .maybeSingle()
 
     if (existing) {
-      // If the account exists but is logged-out/disconnected, reset it so
-      // the worker generates a fresh QR on next startup.
-      const needsReset = ['LOGGED_OUT', 'DISCONNECTED', 'ERROR'].includes(
-        existing.connection_state as string,
-      )
+      // Always reset when user explicitly requests a new connection — clears the
+      // current session so the worker generates a fresh QR on next startup.
+      // This covers LOGGED_OUT/DISCONNECTED/ERROR as well as CONNECTED (when
+      // disconnect didn't fully propagate before the user clicked Connect again).
+      const needsReset = true
       if (needsReset) {
         const now = new Date().toISOString()
         const { error: resetErr } = await supabaseAdmin()

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 /**
  * POST /api/whatsapp/qr/disconnect
@@ -16,8 +17,10 @@ export async function POST() {
   try {
     const { supabase, accountId } = await requireRole('admin')
 
+    // Use service-role client — RLS on whatsapp_accounts blocks user-auth updates
+    void supabase // suppress unused warning
     const now = new Date().toISOString()
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin()
       .from('whatsapp_accounts')
       .update({
         disconnect_requested_at: now,
