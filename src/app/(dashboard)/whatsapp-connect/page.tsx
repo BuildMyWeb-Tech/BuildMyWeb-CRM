@@ -311,14 +311,18 @@ export default function WhatsAppConnectPage() {
   async function handleDisconnect() {
     if (!disconnectConfirm) { setDisconnectConfirm(true); return }
     setDisconnectConfirm(false)
-    // Optimistically reset UI immediately — don't wait for the API
-    setPageState('logged_out')
-    setAccount(null)
-    setPairOpen(true)
-    // Fire disconnect in background, then sync real state
-    fetch('/api/whatsapp/qr/disconnect', { method: 'POST' })
-      .then(() => fetchStatus())
-      .catch(() => fetchStatus())
+    setActionBusy(true)
+    setPageState('loading') // immediate visual feedback while API runs
+    try {
+      await fetch('/api/whatsapp/qr/disconnect', { method: 'POST' })
+      setAccount(null)
+      setPageState('logged_out')
+      setPairOpen(true)
+    } catch {
+      await fetchStatus()
+    } finally {
+      setActionBusy(false)
+    }
   }
 
   return (

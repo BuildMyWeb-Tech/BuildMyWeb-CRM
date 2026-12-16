@@ -326,40 +326,8 @@ export function UnifiedTasksView({ viewMode = "current" }: { viewMode?: "current
   // also match daily tasks that are linked to the same client (they appear
   // in the "Client / Project" column under that client name, so filtering
   // by project should include them too).
-  // Projects that have tasks matching the current assignee filter.
-  // When no assignee filter, only projects with any task are shown (no empty projects).
-  const projectsForDropdown = useMemo(() => {
-    const matchingProjectIds = new Set<string>();
-    for (const t of projectTasks) {
-      if (!t.project_id) continue;
-      if (assigneeFilter.size === 0) {
-        matchingProjectIds.add(t.project_id);
-      } else {
-        const ids: string[] = t.assignee_user_ids?.length
-          ? t.assignee_user_ids
-          : t.assignee_user_id ? [t.assignee_user_id] : [];
-        if (ids.some((id: string) => assigneeFilter.has(id))) {
-          matchingProjectIds.add(t.project_id);
-        }
-      }
-    }
-    // Also include projects from daily_tasks when assignee filter is active
-    for (const t of tasks) {
-      if (!t.project_id) continue;
-      if (assigneeFilter.size === 0) {
-        matchingProjectIds.add(t.project_id);
-      } else {
-        const tAny = t as unknown as Record<string, unknown>;
-        const ids: string[] = (tAny.assignee_user_ids as string[] | null) ?? [];
-        const uid = tAny.assignee_user_id as string | null;
-        const allIds = ids.length ? ids : uid ? [uid] : [];
-        if (allIds.some((id: string) => assigneeFilter.has(id))) {
-          matchingProjectIds.add(t.project_id);
-        }
-      }
-    }
-    return projects.filter((p) => matchingProjectIds.has(p.id));
-  }, [projects, projectTasks, tasks, assigneeFilter]);
+  // Projects that have tasks visible under current filters (excluding project filter itself).
+  // Derived lazily after unifiedRows is built — computed inline below after unifiedRows.
 
   const selectedProjectClientIds = useMemo(() => {
     if (projectFilter.size === 0) return new Set<string>();
@@ -442,6 +410,29 @@ export function UnifiedTasksView({ viewMode = "current" }: { viewMode?: "current
   }
 
   const scheduledCount = unifiedRows.filter((t) => t.showDateValue && t.showDateValue > todayStr).length;
+
+  // Projects visible under current filters (all except project filter itself).
+  // This makes the dropdown reactive: when Ajai filter is set, only Ajai's projects show.
+  const projectsForDropdown = (() => {
+    const ids = new Set<string>();
+    for (const t of unifiedRows) {
+      if (!t.projectId) continue;
+      const isFutureScheduled = !!t.showDateValue && t.showDateValue > todayStr;
+      if (effectiveShowScheduled) { if (!isFutureScheduled) continue; }
+      else if (!effectiveShowAll) {
+        if (isFutureScheduled) continue;
+        if (t.kind === "project" && !t.dateValue && !t.showDateValue) continue;
+      }
+      if (clientFilter.size > 0 && (!t.clientId || !clientFilter.has(t.clientId))) continue;
+      if (priorityFilter.size > 0 && !priorityFilter.has(t.priority)) continue;
+      if (assigneeFilter.size > 0 && !t.assigneeUserIds.some((id) => assigneeFilter.has(id))) continue;
+      if (stageFilter.size > 0 && !stageFilter.has(t.stageId)) continue;
+      if (!matchesDatePreset(t.dateValue, datePreset)) continue;
+      if (overdueOnly && !matchesDatePreset(t.dateValue, "overdue")) continue;
+      ids.add(t.projectId);
+    }
+    return projects.filter((p) => ids.has(p.id));
+  })();
 
   const filteredTasks = unifiedRows
     .filter((t) => {
