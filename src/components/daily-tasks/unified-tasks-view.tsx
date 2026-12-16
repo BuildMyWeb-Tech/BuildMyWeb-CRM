@@ -326,6 +326,41 @@ export function UnifiedTasksView({ viewMode = "current" }: { viewMode?: "current
   // also match daily tasks that are linked to the same client (they appear
   // in the "Client / Project" column under that client name, so filtering
   // by project should include them too).
+  // Projects that have tasks matching the current assignee filter.
+  // When no assignee filter, only projects with any task are shown (no empty projects).
+  const projectsForDropdown = useMemo(() => {
+    const matchingProjectIds = new Set<string>();
+    for (const t of projectTasks) {
+      if (!t.project_id) continue;
+      if (assigneeFilter.size === 0) {
+        matchingProjectIds.add(t.project_id);
+      } else {
+        const ids: string[] = t.assignee_user_ids?.length
+          ? t.assignee_user_ids
+          : t.assignee_user_id ? [t.assignee_user_id] : [];
+        if (ids.some((id: string) => assigneeFilter.has(id))) {
+          matchingProjectIds.add(t.project_id);
+        }
+      }
+    }
+    // Also include projects from daily_tasks when assignee filter is active
+    for (const t of tasks) {
+      if (!t.project_id) continue;
+      if (assigneeFilter.size === 0) {
+        matchingProjectIds.add(t.project_id);
+      } else {
+        const tAny = t as unknown as Record<string, unknown>;
+        const ids: string[] = (tAny.assignee_user_ids as string[] | null) ?? [];
+        const uid = tAny.assignee_user_id as string | null;
+        const allIds = ids.length ? ids : uid ? [uid] : [];
+        if (allIds.some((id: string) => assigneeFilter.has(id))) {
+          matchingProjectIds.add(t.project_id);
+        }
+      }
+    }
+    return projects.filter((p) => matchingProjectIds.has(p.id));
+  }, [projects, projectTasks, tasks, assigneeFilter]);
+
   const selectedProjectClientIds = useMemo(() => {
     if (projectFilter.size === 0) return new Set<string>();
     const ids = new Set<string>();
@@ -561,7 +596,7 @@ export function UnifiedTasksView({ viewMode = "current" }: { viewMode?: "current
             ))}
           </SelectContent>
         </Select>
-        {projects.length > 0 && (
+        {projectsForDropdown.length > 0 && (
           <Select value={projectFilter.size === 1 ? [...projectFilter][0] : "all"} onValueChange={(v) => v && quickSetProject(v)}>
             <SelectTrigger size="sm">
               <SelectValue className="truncate">
@@ -570,7 +605,7 @@ export function UnifiedTasksView({ viewMode = "current" }: { viewMode?: "current
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
               <SelectItem value="all">Project: All</SelectItem>
-              {[...projects].sort((a, b) => {
+              {[...projectsForDropdown].sort((a, b) => {
                 const order: Record<string, number> = { active: 0, inactive: 1, hold_by_client: 2, in_discussion: 3, archived: 4, completed: 5 };
                 return (order[a.status] ?? 6) - (order[b.status] ?? 6);
               }).map((p) => (

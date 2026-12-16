@@ -310,16 +310,15 @@ export default function WhatsAppConnectPage() {
 
   async function handleDisconnect() {
     if (!disconnectConfirm) { setDisconnectConfirm(true); return }
-    setActionBusy(true)
     setDisconnectConfirm(false)
-    try {
-      await fetch('/api/whatsapp/qr/disconnect', { method: 'POST' })
-      await fetchStatus()
-      // Auto-open pair dialog so user can immediately scan a new QR
-      setPairOpen(true)
-    } finally {
-      setActionBusy(false)
-    }
+    // Optimistically reset UI immediately — don't wait for the API
+    setPageState('logged_out')
+    setAccount(null)
+    setPairOpen(true)
+    // Fire disconnect in background, then sync real state
+    fetch('/api/whatsapp/qr/disconnect', { method: 'POST' })
+      .then(() => fetchStatus())
+      .catch(() => fetchStatus())
   }
 
   return (
