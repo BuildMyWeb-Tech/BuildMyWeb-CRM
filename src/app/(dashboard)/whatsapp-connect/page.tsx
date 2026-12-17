@@ -191,8 +191,9 @@ function PairDialog({
                   <p className="font-semibold text-[#2c2416]">Connected!</p>
                 </div>
               ) : (
-                <div className="rounded-2xl border-2 border-[#d8cfc0] bg-white/60 w-full aspect-square max-w-[200px] flex items-center justify-center">
+                <div className="rounded-2xl border-2 border-[#d8cfc0] bg-white/60 w-full aspect-square max-w-[200px] flex flex-col items-center justify-center gap-3">
                   <Loader2 className="w-8 h-8 animate-spin text-[#8a7a60]" />
+                  <p className="text-[10px] text-[#8a7a60] text-center px-3">Generating QR…<br/>This takes 10–30 sec</p>
                 </div>
               )}
             </div>
@@ -393,9 +394,13 @@ export default function WhatsAppConnectPage() {
               <div className="flex flex-col items-center gap-4 py-8">
                 <Loader2 className="w-10 h-10 animate-spin text-green-600" />
                 <div className="text-center">
-                  <p className="font-medium text-gray-800 dark:text-gray-200">Connecting…</p>
-                  <p className="mt-1 text-sm text-gray-500">{account?.connection_state ?? 'Starting worker'}</p>
+                  <p className="font-medium text-gray-800 dark:text-gray-200">Generating QR code…</p>
+                  <p className="mt-1 text-sm text-gray-500">Please wait, this may take 10–30 seconds</p>
                 </div>
+                <button onClick={() => setPairOpen(true)}
+                  className="text-xs text-green-600 hover:underline">
+                  Open pairing dialog →
+                </button>
               </div>
             )}
 
@@ -481,7 +486,7 @@ export default function WhatsAppConnectPage() {
             )}
           </div>
 
-          {account && pageState !== 'loading' && (
+          {account && pageState !== 'loading' && pageState !== 'connecting' && (
             <div className="mt-4 flex justify-center">
               <StatusBadge state={account.connection_state as WaConnectionState} />
             </div>
