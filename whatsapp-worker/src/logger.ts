@@ -50,6 +50,9 @@ export type LogEvent =
   | 'outbox_job_returned_paused_broadcast'
   | 'broadcast_recipient_delivery_updated'
   | 'broadcast_delivery_map_failed'
+  | 'health_server_listening'
+  | 'wa_version_fetch_failed'
+  | 'connection_closed'
 
 function log(level: Level, event: LogEvent, data?: Record<string, unknown>) {
   if (LEVELS[level] < configLevel()) return

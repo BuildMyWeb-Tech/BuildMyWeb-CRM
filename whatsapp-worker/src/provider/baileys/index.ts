@@ -13,6 +13,7 @@ import makeWASocket, {
   type BaileysEventMap,
   type Contact as BaileysContact,
   makeCacheableSignalKeyStore,
+  fetchLatestBaileysVersion,
   type ConnectionState as BaileysConnectionState,
 } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
@@ -124,7 +125,17 @@ export class BaileysProvider implements WhatsAppProvider {
       this.emit({ type: 'auth_state_updated', authState: snapshot })
     })
 
+    // The WhatsApp Web version bundled in Baileys goes stale and WhatsApp then
+    // rejects every connection with 405; always use the current version.
+    let version: [number, number, number] | undefined
+    try {
+      version = (await fetchLatestBaileysVersion()).version as [number, number, number]
+    } catch (err) {
+      logger.warn('wa_version_fetch_failed', { message: String(err) })
+    }
+
     this.socket = makeWASocket({
+      ...(version ? { version } : {}),
       auth: {
         creds: baileysAuth.creds,
         keys: makeCacheableSignalKeyStore(baileysAuth.keys, noopLogger as never),
@@ -276,6 +287,7 @@ export class BaileysProvider implements WhatsAppProvider {
 
       if (connection === 'close') {
         const reason = (lastDisconnect?.error as Boom)?.output?.statusCode
+        logger.info('connection_closed', { reason, errorMessage: String(lastDisconnect?.error ?? '') })
         const isAuthFailure =
           reason === DisconnectReason.loggedOut ||
           reason === DisconnectReason.forbidden
